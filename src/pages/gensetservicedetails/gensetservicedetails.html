@@ -51,6 +51,11 @@
       {{ refreshing ? 'Getting location...' : 'Refresh location' }}
     </button>
 
+    <!-- optional remark, saved with the Time in or Time out you press next -->
+    <span class="svt-label" style="margin-top: 0;">Remarks <span class="svt-muted">(optional)</span></span>
+    <textarea class="svt-input" rows="2" maxlength="500" [(ngModel)]="repairRemark" [disabled]="repairWorking"
+      [placeholder]="repairRunning ? 'e.g. what was done before you leave' : 'e.g. arrived, anything to note'" style="margin-bottom: 10px;"></textarea>
+
     <!-- Time in shows first; after Time in only Time out shows (same as Start / End task) -->
     <button *ngIf="!repairRunning" class="svt-btn svt-bg-green svt-press" [class.svt-working]="repairWorking" style="margin: 0; color: #fff; border-color: #16a34a;" [disabled]="busy || !repairLoaded || repairWorking || refreshing" (click)="repairTimeIn()">
       <ion-spinner *ngIf="repairWorking" name="crescent" class="svt-spin"></ion-spinner>
@@ -65,9 +70,15 @@
     <div class="svt-log" style="margin-top: 12px;">
       <div class="svt-log-head">Repair Attendance Log</div>
       <div *ngIf="!repairLogRows.length" class="svt-log-empty">No time in yet</div>
-      <div class="svt-log-row" *ngFor="let r of repairLogRows; let i = index">
-        <span>#{{ i + 1 }}</span><span>{{ r.start }}</span><span>&rarr;</span><span [class.svt-log-open]="r.open">{{ r.open ? 'on site' : r.end }}</span>
-      </div>
+      <ng-container *ngFor="let r of repairLogRows; let i = index">
+        <div class="svt-log-row">
+          <span>#{{ i + 1 }}</span><span>{{ r.start }}</span><span>&rarr;</span><span [class.svt-log-open]="r.open">{{ r.open ? 'on site' : r.end }}</span>
+        </div>
+        <div *ngIf="r.noteIn || r.noteOut" class="svt-muted" style="padding: 0 0 8px 24px; white-space: pre-wrap;">
+          <div *ngIf="r.noteIn"><b>In:</b> {{ r.noteIn }}</div>
+          <div *ngIf="r.noteOut"><b>Out:</b> {{ r.noteOut }}</div>
+        </div>
+      </ng-container>
     </div>
   </div>
   <!-- asset information -->

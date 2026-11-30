@@ -54,9 +54,15 @@
       <div><small class="svt-muted">Time in</small></div>
       <div><small class="svt-muted">Time out</small></div>
     </div>
-    <div class="svt-two" *ngFor="let r of arepair" style="margin-top: 4px;">
-      <div><b>{{ stamp(r.TimeIn) }}</b></div>
-      <div><b>{{ stamp(r.TimeOut) }}</b></div>
+    <div *ngFor="let r of arepair" style="margin-top: 4px;">
+      <div class="svt-two">
+        <div><b>{{ stamp(r.TimeIn) }}</b></div>
+        <div><b>{{ stamp(r.TimeOut) }}</b></div>
+      </div>
+      <div *ngIf="r.RemarkIn || r.RemarkOut" class="svt-muted" style="padding: 2px 0 6px; white-space: pre-wrap;">
+        <div *ngIf="r.RemarkIn"><b>In:</b> {{ r.RemarkIn }}</div>
+        <div *ngIf="r.RemarkOut"><b>Out:</b> {{ r.RemarkOut }}</div>
+      </div>
     </div>
   </div>
 

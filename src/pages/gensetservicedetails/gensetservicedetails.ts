@@ -61,6 +61,8 @@ export class GensetserviceDetailsPage {
   refreshing = false;       // Refresh location is waiting for the GPS
   locating = false;         // a time in / time out is waiting for the GPS
   repairWorking = false;    // a time in / time out is in progress (GPS, then the request)
+  repairRemark = '';        // optional remark typed before Time in / Time out
+  private repairWasRunning: boolean = null;   // state when the action was sent: the remark is cleared once the log shows it went through
   busy = false;             // a start/end request is in flight (blocks a second tap)
 
   Latitude_In: any;
@@ -123,7 +125,7 @@ export class GensetserviceDetailsPage {
     // time log rows
     this.svt.get('/getstartendtask/' + this.serId).then((res) => { this.atask = res || []; this.taskLoaded = true; }, () => { this.taskLoaded = true; });
     this.svt.get('/gettravellog/' + this.id).then((res) => { this.atraveltask = res || []; this.travelLoaded = true; }, () => { this.travelLoaded = true; });
-    this.svt.get('/serviceticket/repairattendance/' + this.id).then((res) => { this.repairRows = Array.isArray(res) ? res : []; this.repairLoaded = true; this.repairWorking = false; }, () => { this.repairLoaded = true; this.repairWorking = false; });
+    this.svt.get('/serviceticket/repairattendance/' + this.id).then((res) => { this.repairRows = Array.isArray(res) ? res : []; this.repairLoaded = true; this.repairWorking = false; this.repairDone(); }, () => { this.repairLoaded = true; this.repairWorking = false; });
 
     this.loadAsset();
     this.loadFailures();
@@ -193,7 +195,10 @@ export class GensetserviceDetailsPage {
 
   /** Repair Attendance Log: one line per time in / time out of mine on this ticket. */
   get repairLogRows(): any[] {
-    return this.repairRows.map((r) => ({ start: this.stamp(r.TimeIn), end: r.TimeOut ? this.stamp(r.TimeOut) : '-', open: !r.TimeOut }));
+    return this.repairRows.map((r) => ({
+      start: this.stamp(r.TimeIn), end: r.TimeOut ? this.stamp(r.TimeOut) : '-', open: !r.TimeOut,
+      noteIn: (r.RemarkIn || '').trim(), noteOut: (r.RemarkOut || '').trim(),
+    }));
   }
 
   /** Time in shows first; after Time in only Time out shows, and after Time out Time in shows again. */
@@ -366,13 +371,20 @@ export class GensetserviceDetailsPage {
     });
   }
 
+  /** After the log reloads: if the action went through (Time in <-> Time out switched), the remark box is emptied for the next one. */
+  private repairDone() {
+    if (this.repairWasRunning !== null && this.repairWasRunning !== this.repairRunning) { this.repairRemark = ''; }
+    this.repairWasRunning = null;
+  }
+
   repairTimeIn() {
     if (this.repairWorking || this.refreshing) { return; }
     this.confirmThen('Time in for the repair?', () => {
       this.repairWorking = true;
+      this.repairWasRunning = this.repairRunning;
       this.withPosition(() => this.submit('/serviceticket/repairtimein', {
-        id: this.id, Latitude: this.Latitude_In, Longitude: this.Longitude_In,
-      }, 'Fail to time in', () => { this.repairWorking = false; }));
+        id: this.id, Latitude: this.Latitude_In, Longitude: this.Longitude_In, Remarks: (this.repairRemark || '').trim(),
+      }, 'Fail to time in', () => { this.repairWorking = false; this.repairWasRunning = null; }));
     });
   }
 
@@ -380,9 +392,10 @@ export class GensetserviceDetailsPage {
     if (this.repairWorking || this.refreshing) { return; }
     this.confirmThen('Time out from the repair?', () => {
       this.repairWorking = true;
+      this.repairWasRunning = this.repairRunning;
       this.withPosition(() => this.submit('/serviceticket/repairtimeout', {
-        id: this.id, Latitude: this.Latitude_In, Longitude: this.Longitude_In,
-      }, 'Fail to time out', () => { this.repairWorking = false; }));
+        id: this.id, Latitude: this.Latitude_In, Longitude: this.Longitude_In, Remarks: (this.repairRemark || '').trim(),
+      }, 'Fail to time out', () => { this.repairWorking = false; this.repairWasRunning = null; }));
     });
   }
 
